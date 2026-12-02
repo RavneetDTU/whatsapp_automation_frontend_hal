@@ -381,7 +381,7 @@ export function LastThirtyDaysPage() {
             className="btn-primary"
           >
             <MessageSquare size={16} />
-            Open WhatsApp Inbox →
+            Open WhatsApp - Leads →
           </button>
         </div>
       </div>

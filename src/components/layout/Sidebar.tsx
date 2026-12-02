@@ -6,7 +6,8 @@ const navItems = [
   { to: '/campaigns', icon: LayoutGrid, label: 'Campaigns' },
   { to: '/daily-appointments', icon: CalendarDays, label: 'Daily Appointment' },
   { to: '/last-30-days', icon: Clock, label: 'Last 30 Days' },
-  { to: '/whatsapp', icon: MessageCircle, label: 'WhatsApp', badge: 'Live' },
+  { to: '/whatsapp', icon: MessageCircle, label: 'WhatsApp - Leads', badge: 'Live', end: true },
+  { to: '/whatsapp/others', icon: MessageCircle, label: 'WhatsApp - Others', badge: 'Live' },
   { to: '/settings', icon: Settings, label: 'Settings', end: true },
 ];
 

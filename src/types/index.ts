@@ -298,6 +298,15 @@ export interface Message {
 
 // --- Inbox ---
 
+export interface OtherChatListItem {
+  id: string;
+  display_name: string;
+  phone: string;
+  last_message_preview: string | null;
+  last_activity_at: string;
+  unread: boolean;
+}
+
 export interface ConversationListItem {
   lead_id: string;
   full_name: string;
