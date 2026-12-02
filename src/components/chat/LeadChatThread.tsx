@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { format } from 'date-fns';
-import { Bot, CheckCheck, Send, UserCheck } from 'lucide-react';
+import { Bot, Send, UserCheck } from 'lucide-react';
 import { useToast } from '../../context/ToastContext';
 import { ApiError, apiUrl, get, patch, post } from '../../lib/api';
 import type { Campaign, ConversationListItem, LeadDetail, Message, WatiTemplate } from '../../types';
@@ -24,6 +24,21 @@ function leadMedia(msg: Message): { kind: string; file: string } | null {
   const file = String((media as { file?: unknown }).file || '');
   if (!file.startsWith('data/')) return null;
   return { kind, file };
+}
+
+const STATUS_STAMP: Record<string, { label: string; className: string }> = {
+  sent: { label: 'SENT', className: 'text-slate-500' },
+  accepted: { label: 'SENT', className: 'text-slate-500' },
+  pending: { label: 'SENT', className: 'text-slate-500' },
+  delivered: { label: 'DELIVERED', className: 'text-slate-500' },
+  read: { label: 'READ', className: 'text-blue-600' },
+  replied: { label: 'READ', className: 'text-blue-600' },
+  failed: { label: 'FAILED', className: 'text-red-600 font-semibold' },
+  undelivered: { label: 'UNDELIVERED', className: 'text-amber-600 font-semibold' },
+};
+
+function outboundStamp(status: string | null): { label: string; className: string } {
+  return STATUS_STAMP[(status || '').toLowerCase()] ?? STATUS_STAMP.sent;
 }
 
 function getInitials(name: string): string {
@@ -240,9 +255,7 @@ export function LeadChatThread({ leadId, showIdentity = true }: LeadChatThreadPr
             const templateCard = msg.template_name ? templatesByName.get(msg.template_name) : undefined;
             const media = leadMedia(msg);
             const showText = Boolean(msg.body) && msg.body !== '[non-text message]';
-            const delivered = ['delivered', 'read', 'replied'].includes(
-              (msg.delivery_status || '').toLowerCase(),
-            );
+            const stamp = isOut ? outboundStamp(msg.delivery_status) : null;
             return (
               <div key={msg.id} className={`flex min-w-0 ${isOut ? 'justify-end' : 'justify-start'}`}>
                 <div className={`max-w-[65%] min-w-0 flex flex-col ${isOut ? 'items-end' : 'items-start'}`}>
@@ -285,14 +298,15 @@ export function LeadChatThread({ leadId, showIdentity = true }: LeadChatThreadPr
                     {showText && <MessageBody text={msg.body} />}
                     <TemplateChrome template={templateCard} part="footer" />
 
-                    <div className="flex items-center justify-end gap-1 text-[10px] mt-1 text-slate-500 select-none">
-                      <span>{format(new Date(msg.created_at), 'MMM d, yyyy HH:mm')}</span>
-                      {isOut && (
-                        <CheckCheck
-                          size={14}
-                          className={`inline ${delivered ? 'text-emerald-600' : 'text-slate-400'}`}
-                        />
+                    <div className="flex items-center justify-end gap-1.5 text-[10px] mt-1 text-slate-500 select-none">
+                      {stamp && (
+                        <span className={stamp.className}>({stamp.label})</span>
                       )}
+                      <span>
+                        {isOut
+                          ? `(${format(new Date(msg.created_at), 'MMM d, yyyy HH:mm')})`
+                          : format(new Date(msg.created_at), 'MMM d, yyyy HH:mm')}
+                      </span>
                     </div>
                   </div>
                 </div>

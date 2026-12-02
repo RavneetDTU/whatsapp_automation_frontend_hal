@@ -31,21 +31,7 @@ export function ChatImage({ src, className }: ChatImageProps) {
         className="block w-[calc(100%+2rem)] -mx-4 -mt-2.5 mb-2 p-0 border-0 bg-transparent cursor-zoom-in"
         aria-label="View larger image"
       >
-        <img
-          src={src}
-          alt=""
-          className={className}
-          onLoad={() => {
-            // #region agent log
-            fetch('http://localhost:7573/ingest/3a25b7ef-c8ce-45d4-b3d5-296d89c616ae',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'9756ba'},body:JSON.stringify({sessionId:'9756ba',hypothesisId:'A',location:'ChatImage.tsx:onLoad',message:'chat image loaded',data:{host:(()=>{try{return new URL(src, window.location.origin).host}catch{return ''}})(),pageHost:window.location.host},timestamp:Date.now()})}).catch(()=>{});
-            // #endregion
-          }}
-          onError={() => {
-            // #region agent log
-            fetch('http://localhost:7573/ingest/3a25b7ef-c8ce-45d4-b3d5-296d89c616ae',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'9756ba'},body:JSON.stringify({sessionId:'9756ba',hypothesisId:'A',location:'ChatImage.tsx:onError',message:'chat image blocked or failed',data:{host:(()=>{try{return new URL(src, window.location.origin).host}catch{return ''}})(),pageHost:window.location.host},timestamp:Date.now()})}).catch(()=>{});
-            // #endregion
-          }}
-        />
+        <img src={src} alt="" className={className} />
       </button>
       {open && (
         <div
