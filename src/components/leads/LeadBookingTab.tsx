@@ -16,6 +16,8 @@ const SERVICES = [
   { value: 'free_screening', label: 'Free Hearing Screening Test' },
   { value: 'full_diagnostic', label: 'Full Diagnostic Hearing Assessment' },
   { value: 'ear_wax_removal', label: 'Ear Wax Removal Appointment' },
+  { value: 'spark2_consult_check', label: 'Free Consult Check for Spark 2' },
+  { value: 'ear_wax_check', label: 'Ear Wax Check' },
 ] as const;
 
 function todayIso(): string {
