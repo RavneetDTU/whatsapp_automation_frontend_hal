@@ -113,12 +113,14 @@ export function CreateMetaCampaignModal({
     queryKey: ['meta-campaigns'],
     queryFn: () => get<MetaCampaignOption[]>('/api/meta/campaigns'),
     enabled: open,
+    retry: false,
   });
 
   const fieldsQuery = useQuery<MetaCampaignFields>({
     queryKey: ['meta-campaign-fields', selectedId],
     queryFn: () => get<MetaCampaignFields>(`/api/meta/campaigns/${encodeURIComponent(selectedId)}/fields`),
     enabled: open && Boolean(selectedId),
+    retry: false,
   });
 
   useEffect(() => {

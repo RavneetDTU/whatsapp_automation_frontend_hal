@@ -1,5 +1,9 @@
+import { useQuery } from '@tanstack/react-query';
 import { NavLink } from 'react-router-dom';
 import { LayoutGrid, CalendarDays, Clock, MessageCircle, Settings, CalendarPlus, Store, Bot } from 'lucide-react';
+import { get } from '../../lib/api';
+import { botLabel } from '../../lib/botLabel';
+import type { Bot as BotRecord } from '../../types';
 import { Logo } from '../ui/Logo';
 
 const navItems = [
@@ -12,6 +16,12 @@ const navItems = [
 ];
 
 export function Sidebar() {
+  const botsQuery = useQuery<BotRecord[]>({
+    queryKey: ['bots'],
+    queryFn: () => get<BotRecord[]>('/api/bots'),
+  });
+  const bots = botsQuery.data ?? [];
+
   return (
     <aside className="flex flex-col w-64 shrink-0 h-screen bg-sidebar-bg text-sidebar-text sticky top-0 overflow-y-auto border-r border-sidebar-border select-none shadow-xl">
       {/* Brand Header */}
@@ -86,7 +96,7 @@ export function Sidebar() {
               {({ isActive }) => (
                 <>
                   <Bot size={18} className={isActive ? 'text-indigo-100' : 'text-indigo-200/80'} />
-                  <span>Bot {slot}</span>
+                  <span className="truncate">{botLabel(slot, bots.find((bot) => bot.slot === slot)?.name)}</span>
                 </>
               )}
             </NavLink>

@@ -5,7 +5,8 @@ import { useNavigate } from 'react-router-dom';
 import { format } from 'date-fns';
 import { useToast } from '../context/ToastContext';
 import { get, patch, post } from '../lib/api';
-import type { Campaign, CampaignSummary } from '../types';
+import { botLabel } from '../lib/botLabel';
+import type { Bot, Campaign, CampaignSummary } from '../types';
 import { ActiveBadge } from '../components/ui/Badge';
 import { Toggle } from '../components/ui/Toggle';
 import { CardSkeleton } from '../components/ui/Spinner';
@@ -202,6 +203,11 @@ export function CampaignsPage() {
     queryFn: () => get<Campaign[]>('/api/campaigns?limit=100'),
   });
 
+  const botsQuery = useQuery<Bot[]>({
+    queryKey: ['bots'],
+    queryFn: () => get<Bot[]>('/api/bots'),
+  });
+
   const campaigns = campaignsQuery.data ?? [];
   const totalLeads = summaryQuery.data?.total_leads ?? 0;
   const convertedLeads = summaryQuery.data?.converted_leads ?? 0;
@@ -309,6 +315,7 @@ export function CampaignsPage() {
               <CampaignCard
                 key={campaign.id}
                 campaign={campaign}
+                bots={botsQuery.data ?? []}
                 onNavigate={() => navigate(`/campaigns/${campaign.id}/leads`)}
                 onTemplateClick={() => setPickerCampaignId(campaign.id)}
                 onTemplateSetClick={() => setTemplateSetCampaignId(campaign.id)}
@@ -399,9 +406,10 @@ export function CampaignsPage() {
 // ─── Campaign Card (toggle removed) ──────────────────────────────────────────
 
 function CampaignCard({
-  campaign, onNavigate, onTemplateClick, onTemplateSetClick, onReminderClick, onMissedClick, onFollowupClick,
+  campaign, bots, onNavigate, onTemplateClick, onTemplateSetClick, onReminderClick, onMissedClick, onFollowupClick,
 }: {
   campaign: Campaign;
+  bots: Bot[];
   onNavigate: () => void;
   onTemplateClick: () => void;
   onTemplateSetClick: () => void;
@@ -413,6 +421,10 @@ function CampaignCard({
   const qc = useQueryClient();
   const templateSet = campaign.template_set ?? [];
   const botId = campaign.bot_id ?? 1;
+  const botChoices = [1, 2, 3, 4, 5].map((slot) => ({
+    slot,
+    label: botLabel(slot, bots.find((bot) => bot.slot === slot)?.name),
+  }));
   return (
     <div
       className="card p-6 flex flex-col gap-5 cursor-pointer hover:border-indigo-300 hover:shadow-elevated transition-all duration-150 group bg-white"
@@ -450,18 +462,19 @@ function CampaignCard({
           aria-label="Assign bot"
           onChange={async (e) => {
             const next = Number(e.target.value);
+            const label = botChoices.find((bot) => bot.slot === next)?.label ?? `Bot ${next}`;
             try {
               await patch<Campaign>(`/api/campaigns/${campaign.id}`, { bot_id: next });
               qc.invalidateQueries({ queryKey: ['campaigns'] });
-              toast('success', `Assigned Bot ${next}.`);
+              toast('success', `Assigned ${label}.`);
             } catch (err) {
               toast('error', (err as Error).message ?? 'Failed to assign bot.');
             }
           }}
         >
-          {[1, 2, 3, 4, 5].map((slot) => (
-            <option key={slot} value={slot}>
-              Bot {slot}
+          {botChoices.map((bot) => (
+            <option key={bot.slot} value={bot.slot}>
+              {bot.label}
             </option>
           ))}
         </select>

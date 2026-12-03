@@ -4,6 +4,7 @@ import { Navigate, useParams } from 'react-router-dom';
 import { ChevronDown, ChevronUp, Plus, RotateCcw, Save, Send, Ticket, Trash2 } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
 import { del, get, patch, post } from '../lib/api';
+import { botLabel } from '../lib/botLabel';
 import type { Bot, BotAutofillItem, BotChatMessage, BotChatResponse } from '../types';
 import { ErrorState } from '../components/ui/States';
 import { Spinner } from '../components/ui/Spinner';
@@ -40,6 +41,7 @@ export function BotPage() {
 function BotEditor({ slot }: { slot: number }) {
   const { toast } = useToast();
   const qc = useQueryClient();
+  const [name, setName] = useState('');
   const [persona, setPersona] = useState('');
   const [instructions, setInstructions] = useState('');
   const [steps, setSteps] = useState<string[]>(['']);
@@ -75,6 +77,7 @@ function BotEditor({ slot }: { slot: number }) {
   useEffect(() => {
     const bot = botQuery.data;
     if (!bot) return;
+    setName(bot.name ?? '');
     setPersona(bot.persona ?? '');
     setInstructions(bot.instructions ?? '');
     setSteps(bot.steps?.length ? bot.steps : ['']);
@@ -91,6 +94,7 @@ function BotEditor({ slot }: { slot: number }) {
   const saveMutation = useMutation({
     mutationFn: () =>
       patch<Bot>(`/api/bots/${slot}`, {
+        name,
         persona,
         instructions,
         steps: steps.map((row) => row.trim()).filter(Boolean),
@@ -99,7 +103,7 @@ function BotEditor({ slot }: { slot: number }) {
     onSuccess: (bot) => {
       qc.setQueryData(['bot', slot], bot);
       qc.invalidateQueries({ queryKey: ['bots'] });
-      toast('success', `Bot ${slot} saved.`);
+      toast('success', `${botLabel(slot, bot.name)} saved.`);
     },
     onError: (err: Error) => toast('error', err.message || 'Failed to save bot.'),
   });
@@ -151,6 +155,8 @@ function BotEditor({ slot }: { slot: number }) {
     chatMutation.mutate(message);
   }
 
+  const label = botLabel(slot, name);
+
   const shownMessages = useMemo(() => {
     if (!chatMutation.isPending || !chatMutation.variables) return messages;
     return [...messages, { role: 'user', content: chatMutation.variables }];
@@ -175,8 +181,8 @@ function BotEditor({ slot }: { slot: number }) {
   return (
     <div className="p-6 lg:p-8 max-w-[1600px] mx-auto space-y-5">
       <div className="border-b border-slate-200/80 pb-4">
-        <p className="text-xs font-semibold text-slate-500 mb-1">Calendar & Branch / Bot {slot}</p>
-        <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Bot {slot}</h1>
+        <p className="text-xs font-semibold text-slate-500 mb-1">Calendar & Branch / {label}</p>
+        <h1 className="text-2xl font-bold text-slate-900 tracking-tight">{label}</h1>
         <p className="text-xs text-slate-500 mt-1">
           Tell this bot who it is, how it should talk, and what to do. Save, then try it in Demo before assigning it to a campaign.
         </p>
@@ -188,7 +194,7 @@ function BotEditor({ slot }: { slot: number }) {
         </p>
         <a
           className="inline-flex items-center justify-center gap-2 shrink-0 rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700"
-          href={`mailto:${BOT_SUPPORT_EMAIL}?subject=${encodeURIComponent(`Hearing Aid Labs — expert tuning for Bot ${slot}`)}&body=${encodeURIComponent(`Please have an expert make changes to Bot ${slot} on Jarvis HAL.`)}`}
+          href={`mailto:${BOT_SUPPORT_EMAIL}?subject=${encodeURIComponent(`Hearing Aid Labs — expert tuning for ${label}`)}&body=${encodeURIComponent(`Please have an expert make changes to ${label} on Jarvis HAL.`)}`}
         >
           <Ticket size={16} />
           Raise a support ticket
@@ -203,6 +209,21 @@ function BotEditor({ slot }: { slot: number }) {
             saveMutation.mutate();
           }}
         >
+          <Field
+            label="Name"
+            hint="This is the name shown when you attach the bot to a campaign."
+            htmlFor={`bot-${slot}-name`}
+          >
+            <input
+              id={`bot-${slot}-name`}
+              className="input font-normal"
+              value={name}
+              maxLength={64}
+              onChange={(e) => setName(e.target.value)}
+              placeholder={`Bot ${slot}`}
+            />
+          </Field>
+
           <Field
             label="Persona"
             hint="Who is this bot, and how should they sound?"
@@ -339,7 +360,7 @@ function BotEditor({ slot }: { slot: number }) {
           <div className="px-5 py-4 border-b border-slate-100 flex items-start justify-between gap-3">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wider text-indigo-600">Demo</p>
-              <p className="text-sm font-semibold text-slate-900 mt-0.5">Practice chat for Bot {slot}</p>
+              <p className="text-sm font-semibold text-slate-900 mt-0.5">Practice chat for {label}</p>
               <p className="text-xs text-slate-500 mt-0.5">
                 Not sent on WhatsApp. Bookings are not written to Google Calendar.
               </p>
@@ -387,7 +408,7 @@ function BotEditor({ slot }: { slot: number }) {
               shownMessages.map((msg, i) => <ChatBubble key={`${msg.role}-${i}`} message={msg} />)
             )}
             {chatMutation.isPending && (
-              <p className="text-xs text-slate-400 px-1">Bot {slot} is typing…</p>
+              <p className="text-xs text-slate-400 px-1">{label} is typing…</p>
             )}
             <div ref={messagesEndRef} />
           </div>
