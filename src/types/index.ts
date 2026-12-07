@@ -153,6 +153,30 @@ export interface CsvImportResponse {
   errors: CsvImportError[];
 }
 
+export type CsvImportJobStatus = 'queued' | 'sending' | 'completed' | 'cancelled' | 'failed';
+
+export interface CsvImportJob {
+  id: string;
+  campaign_id: string;
+  status: CsvImportJobStatus;
+  batch_size: number;
+  interval_minutes: number;
+  total: number;
+  sent: number;
+  failed: number;
+  skipped_at_check: number;
+  pending: number;
+  send_templates: boolean;
+  next_batch_at: string | null;
+  error_message: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CsvImportJobResponse {
+  job: CsvImportJob | null;
+}
+
 export interface MetaCampaignOption {
   id: string;
   name: string;

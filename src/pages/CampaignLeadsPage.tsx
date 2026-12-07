@@ -1,11 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useParams, Link } from 'react-router-dom';
 import { format } from 'date-fns';
 import { ChevronRight, Search, FileText, Upload } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
 import { get, patch } from '../lib/api';
-import type { Campaign, CampaignLeadsPaginatedResponse, LeadListItem } from '../types';
+import type { Campaign, CampaignLeadsPaginatedResponse, CsvImportJobResponse, LeadListItem } from '../types';
 import { StatusBadge } from '../components/ui/Badge';
 import { Toggle } from '../components/ui/Toggle';
 import { TableSkeleton } from '../components/ui/Spinner';
@@ -17,6 +17,7 @@ import { AppointmentTemplatePicker } from '../components/campaigns/AppointmentTe
 import { TemplateSetPicker } from '../components/campaigns/TemplateSetPicker';
 import { FollowupSequencePicker } from '../components/campaigns/FollowupSequencePicker';
 import { CsvImportHelpButton, CsvImportModal } from '../components/campaigns/CsvImportModal';
+import { CsvImportJobBanner } from '../components/campaigns/CsvImportJobBanner';
 
 const LIMIT = 50;
 
@@ -49,6 +50,32 @@ export function CampaignLeadsPage() {
       ),
     enabled: !!campaignId,
   });
+
+  const jobQuery = useQuery<CsvImportJobResponse>({
+    queryKey: ['csv-import-job', campaignId],
+    queryFn: () => get<CsvImportJobResponse>(`/api/campaigns/${campaignId}/leads/import-jobs/latest`),
+    enabled: !!campaignId,
+    refetchInterval: (query) => {
+      const status = query.state.data?.job?.status;
+      return status === 'queued' || status === 'sending' ? 4000 : false;
+    },
+  });
+  const csvJob = jobQuery.data?.job ?? null;
+  const lastSent = useRef<number | null>(null);
+
+  useEffect(() => {
+    lastSent.current = null;
+  }, [campaignId]);
+
+  useEffect(() => {
+    if (!csvJob) return;
+    if (lastSent.current !== null && lastSent.current !== csvJob.sent) {
+      qc.invalidateQueries({ queryKey: ['campaign-leads', campaignId] });
+      qc.invalidateQueries({ queryKey: ['campaigns'] });
+      qc.invalidateQueries({ queryKey: ['leads'] });
+    }
+    lastSent.current = csvJob.sent;
+  }, [campaignId, csvJob, qc]);
 
   const toggleMutation = useMutation({
     mutationFn: ({ id, is_active }: { id: string; is_active: boolean }) =>
@@ -83,11 +110,11 @@ export function CampaignLeadsPage() {
       </div>
 
       {/* Header */}
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="text-xl font-bold text-slate-800 truncate">
+      <div className="flex min-w-0 flex-col gap-3">
+        <h1 className="min-w-0 truncate text-xl font-bold text-slate-800">
           {campaign?.name ? `${campaign.name} — Leads` : 'Campaign Leads'}
         </h1>
-        <div className="flex items-center gap-3 shrink-0 flex-wrap justify-end">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
           {campaign && (
             <div className="flex items-center gap-2">
               <span className="text-sm text-slate-600">Auto Message</span>
@@ -147,6 +174,8 @@ export function CampaignLeadsPage() {
           </button>
         </div>
       </div>
+
+      {campaignId && csvJob ? <CsvImportJobBanner campaignId={campaignId} job={csvJob} /> : null}
 
       {/* Search */}
       <div className="relative max-w-sm">

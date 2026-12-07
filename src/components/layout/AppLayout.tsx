@@ -5,7 +5,7 @@ export function AppLayout() {
   return (
     <div className="flex h-screen overflow-hidden bg-cream">
       <Sidebar />
-      <main className="flex-1 overflow-y-auto">
+      <main className="flex-1 min-w-0 overflow-y-auto">
         <Outlet />
       </main>
     </div>
